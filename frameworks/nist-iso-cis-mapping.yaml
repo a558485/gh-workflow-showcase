@@ -1,0 +1,325 @@
+# Traceable crosswalk: 10 foundational cloud controls
+# NIST CSF 2.0 + NIST SP 800-53 Rev 5 + ISO/IEC 27001:2022 Annex A
+# mapped onto CIS Amazon Web Services Foundations Benchmark v3.0.0
+# and enforced by Checkov / OPA (preventive) and Prowler (detective).
+
+metadata:
+  title: NIST-ISO-CIS AWS foundational control crosswalk
+  version: "1.0.0"
+  cis_benchmark: CIS Amazon Web Services Foundations Benchmark v3.0.0
+  nist_csf: NIST Cybersecurity Framework 2.0
+  nist_800_53: NIST SP 800-53 Revision 5
+  iso_27001: ISO/IEC 27001:2022 Annex A
+  aws_account_id: "351559384905"
+  aws_region: eu-north-1
+  oidc_role_arn: arn:aws:iam::351559384905:role/github-actions-grc-role
+
+controls:
+  - control_id: GRC-01
+    title: Root and IAM multi-factor authentication
+    domain: Identity and Access Management
+    nist_csf_2:
+      - PR.AA-01
+      - PR.AA-03
+    nist_800_53_r5:
+      - IA-2
+      - IA-2(1)
+      - IA-2(2)
+      - IA-5
+    iso_27001_2022:
+      - A.5.16
+      - A.5.17
+      - A.8.5
+    cis_aws_v3: "1.5"
+    cis_aws_v3_related:
+      - "1.6"
+      - "1.10"
+    preventive_checks:
+      checkov: []
+      opa:
+        - iam_console_access_requires_mfa_note
+    detective_checks:
+      prowler:
+        - iam_root_mfa_enabled
+        - iam_root_hardware_mfa_enabled
+        - iam_user_mfa_enabled_console_access
+    notes: >
+      Root MFA cannot be expressed as Terraform in this $0 baseline.
+      Preventive coverage is documentary; Prowler is the system of record
+      for live MFA status on account 351559384905.
+
+  - control_id: GRC-02
+    title: IAM account password policy
+    domain: Identity and Access Management
+    nist_csf_2:
+      - PR.AA-01
+      - PR.AA-03
+    nist_800_53_r5:
+      - IA-5
+      - IA-5(1)
+    iso_27001_2022:
+      - A.5.17
+      - A.8.5
+    cis_aws_v3: "1.8"
+    cis_aws_v3_related:
+      - "1.9"
+    preventive_checks:
+      checkov:
+        - CKV_AWS_9
+        - CKV_AWS_10
+        - CKV_AWS_11
+        - CKV_AWS_12
+        - CKV_AWS_13
+        - CKV_AWS_14
+        - CKV_AWS_15
+      opa:
+        - iam_password_min_length
+        - iam_password_complexity
+        - iam_password_reuse
+        - iam_password_max_age
+    detective_checks:
+      prowler:
+        - iam_password_policy_minimum_length_14
+        - iam_password_policy_reuse_24
+        - iam_password_policy_uppercase
+        - iam_password_policy_lowercase
+        - iam_password_policy_number
+        - iam_password_policy_symbol
+        - iam_password_policy_expires_passwords_within_90_days_or_less
+
+  - control_id: GRC-03
+    title: S3 Block Public Access
+    domain: Data Protection
+    nist_csf_2:
+      - PR.DS-01
+      - PR.AA-05
+      - PR.IR-01
+    nist_800_53_r5:
+      - AC-3
+      - AC-6
+      - SC-7
+    iso_27001_2022:
+      - A.8.3
+      - A.8.20
+      - A.8.22
+    cis_aws_v3: "2.1.4"
+    preventive_checks:
+      checkov:
+        - CKV_AWS_53
+        - CKV_AWS_54
+        - CKV_AWS_55
+        - CKV_AWS_56
+        - CKV2_AWS_6
+        - CKV_AWS_20
+        - CKV_AWS_57
+      opa:
+        - s3_public_access_block_required
+    detective_checks:
+      prowler:
+        - s3_bucket_level_public_access_block
+        - s3_account_level_public_access_blocks
+        - s3_bucket_public_access
+
+  - control_id: GRC-04
+    title: S3 server-side encryption
+    domain: Data Protection
+    nist_csf_2:
+      - PR.DS-01
+    nist_800_53_r5:
+      - SC-13
+      - SC-28
+    iso_27001_2022:
+      - A.8.24
+    cis_aws_v3: "2.1.3"
+    preventive_checks:
+      checkov:
+        - CKV_AWS_19
+      opa:
+        - s3_encryption_required
+    detective_checks:
+      prowler:
+        - s3_bucket_default_encryption
+        - s3_bucket_kms_encryption
+    notes: >
+      CIS AWS Foundations v3.0.0 does not list a standalone S3 default-encryption
+      recommendation because Amazon S3 applies SSE-S3 by default. Control 2.1.3
+      (discover, classify, and secure S3 data) is the closest CIS v3 mapping.
+      This baseline accepts SSE-S3 (AES256) to remain $0-friendly; SSE-KMS is
+      optional and is not required for the preventive gate.
+
+  - control_id: GRC-05
+    title: S3 TLS-only transport
+    domain: Data Protection
+    nist_csf_2:
+      - PR.DS-02
+    nist_800_53_r5:
+      - SC-8
+      - SC-8(1)
+      - SC-13
+    iso_27001_2022:
+      - A.8.24
+      - A.8.20
+    cis_aws_v3: "2.1.1"
+    preventive_checks:
+      checkov:
+        - CKV_AWS_379
+      opa:
+        - s3_tls_only_required
+    detective_checks:
+      prowler:
+        - s3_bucket_secure_transport_policy
+    notes: >
+      Checkov CKV_AWS_379 evaluates secure transport through aws_s3_bucket_acl.
+      This baseline disables ACLs (BucketOwnerEnforced) and enforces TLS with
+      an OPA rule plus a Deny aws:SecureTransport=false bucket policy, which
+      Prowler verifies live.
+
+  - control_id: GRC-06
+    title: CloudTrail multi-Region logging
+    domain: Logging and Monitoring
+    nist_csf_2:
+      - DE.CM-01
+      - DE.CM-09
+      - PR.PS-04
+    nist_800_53_r5:
+      - AU-2
+      - AU-3
+      - AU-6
+      - AU-12
+    iso_27001_2022:
+      - A.8.15
+      - A.8.16
+    cis_aws_v3: "3.1"
+    preventive_checks:
+      checkov:
+        - CKV_AWS_67
+        - CKV_AWS_36
+      opa:
+        - cloudtrail_multiregion_required
+    detective_checks:
+      prowler:
+        - cloudtrail_multi_region_enabled
+        - cloudtrail_multi_region_enabled_logging_management_events
+        - cloudtrail_log_file_validation_enabled
+    notes: >
+      CloudTrail is not created by this $0 Terraform baseline (a trail needs
+      a log bucket and ongoing storage). The preventive checks apply when a
+      trail is added; Prowler is the live detective control.
+
+  - control_id: GRC-07
+    title: KMS customer-managed key rotation
+    domain: Cryptography
+    nist_csf_2:
+      - PR.DS-01
+      - PR.AA-01
+    nist_800_53_r5:
+      - SC-12
+      - SC-13
+      - SC-28
+    iso_27001_2022:
+      - A.8.24
+    cis_aws_v3: "3.6"
+    preventive_checks:
+      checkov:
+        - CKV_AWS_7
+      opa:
+        - kms_key_rotation_required
+    detective_checks:
+      prowler:
+        - kms_cmk_rotation_enabled
+    notes: >
+      Customer-managed KMS keys incur a monthly charge, so this $0 baseline
+      does not create CMKs. Rotation is enforced by Checkov/OPA when a CMK
+      is introduced, and by Prowler against the live account.
+
+  - control_id: GRC-08
+    title: Default VPC security group restriction
+    domain: Network Security
+    nist_csf_2:
+      - PR.IR-01
+      - PR.AA-05
+    nist_800_53_r5:
+      - SC-7
+      - AC-4
+      - CM-7
+    iso_27001_2022:
+      - A.8.20
+      - A.8.22
+    cis_aws_v3: "5.4"
+    preventive_checks:
+      checkov:
+        - CKV2_AWS_12
+      opa:
+        - default_security_group_restricted
+    detective_checks:
+      prowler:
+        - ec2_securitygroup_default_restrict_traffic
+    notes: >
+      This baseline does not manage VPCs. Prowler evaluates every default
+      security group in eu-north-1 and other enabled regions.
+
+  - control_id: GRC-09
+    title: EBS encryption by default
+    domain: Data Protection
+    nist_csf_2:
+      - PR.DS-01
+    nist_800_53_r5:
+      - SC-28
+      - SC-13
+    iso_27001_2022:
+      - A.8.24
+    cis_aws_v3: "2.2.1"
+    preventive_checks:
+      checkov:
+        - CKV_AWS_106
+      opa:
+        - ebs_encryption_by_default_required
+    detective_checks:
+      prowler:
+        - ec2_ebs_default_encryption
+    notes: >
+      Account-level EBS default encryption is a detective Prowler check in
+      this baseline so the Terraform footprint stays limited to evidence
+      storage and the IAM password policy.
+
+  - control_id: GRC-10
+    title: Least-privilege keyless CI/CD (GitHub OIDC)
+    domain: Identity and Access Management
+    nist_csf_2:
+      - PR.AA-01
+      - PR.AA-03
+      - PR.AA-05
+    nist_800_53_r5:
+      - AC-2
+      - AC-3
+      - AC-6
+      - IA-2
+      - IA-5
+    iso_27001_2022:
+      - A.5.15
+      - A.5.16
+      - A.5.18
+      - A.8.2
+    cis_aws_v3: "1.4"
+    cis_aws_v3_related:
+      - "1.14"
+    preventive_checks:
+      checkov:
+        - CKV_AWS_40
+        - CKV_AWS_274
+        - CKV2_AWS_40
+      opa:
+        - deny_static_iam_access_keys
+        - deny_administrator_access_policy
+    detective_checks:
+      prowler:
+        - iam_no_root_access_key
+        - iam_role_administratoraccess_policy
+        - iam_user_no_setup_initial_access_key
+        - iam_inline_policy_allows_privilege_escalation
+    notes: >
+      CIS AWS Foundations v3.0.0 has no dedicated GitHub OIDC control.
+      CIS 1.4 (no root access keys) and 1.14 (access keys rotated) are the
+      closest key-hygiene mappings. The pipeline authenticates with
+      arn:aws:iam::351559384905:role/github-actions-grc-role and never
+      stores AWS access keys in GitHub secrets.

@@ -1,0 +1,17 @@
+# Intentionally insecure example — NOT loaded by Terraform.
+# Copy this file to terraform/non_compliant_s3.tf on a test branch to watch
+# the preventive PR gate fail Checkov and OPA.
+#
+#   cp terraform/examples/non_compliant_s3.tf.example terraform/non_compliant_s3.tf
+#
+# Expected failures include public ACLs, missing encryption, missing public
+# access block, missing TLS-only policy, and missing mandatory tags.
+
+resource "aws_s3_bucket" "non_compliant_public" {
+  bucket = "grc-noncompliant-public-demo-do-not-apply"
+  acl    = "public-read"
+
+  tags = {
+    Name = "intentionally-insecure"
+  }
+}
